@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CDRRMO | Emergency Reporting Center</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+    <link rel="shortcut icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+
+    <!-- Firebase v10 SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Font Awesome 6 (Free Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #F7F9FC;
+            overflow-x: hidden;
+        }
+
+        /* Toast Notifications */
+        .toast-notify {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e2a3a;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #FF6F00; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-card {
+            background: white;
+            max-width: 450px;
+            width: 90%;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.25);
+            animation: slideUp 0.2s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Loader */
+        .loader-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #FF6F00;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Buttons & Cards */
+        .btn-primary {
+            background: #FF6F00;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            background: #e05f00;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,111,0,0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #FF6F00;
+            color: #FF6F00;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-outline:hover {
+            background: #FFF1E0;
+            transform: translateY(-1px);
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.03);
+            transition: all 0.2s ease;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.95rem;
+            transition: 0.2s;
+            background: white;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #FF6F00;
+            box-shadow: 0 0 0 3px rgba(255,111,0,0.1);
+        }
+        label {
+            font-weight: 600;
+            color: #0A2540;
+            margin-bottom: 6px;
+            display: block;
+            font-size: 0.85rem;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .location-preview {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 12px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            border-left: 4px solid #FF6F00;
+        }
+        .sidebar {
+            width: 280px;
+            background: #0A2540;
+            color: white;
+            padding: 32px 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin: 4px 0;
+            border-radius: 16px;
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .sidebar a i { width: 24px; }
+        .sidebar a:hover, .sidebar .active-link {
+            background: rgba(255,111,0,0.2);
+            color: #FF6F00;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .main-content {
+            flex: 1;
+            padding: 32px 40px;
+            max-width: 950px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 20px;
+            justify-content: space-around;
+            border-top: 1px solid #e2e8f0;
+            z-index: 100;
+        }
+        .mobile-bottom-nav a {
+            text-decoration: none;
+            font-size: 1.4rem;
+            color: #94a3b8;
+            transition: 0.2s;
+            padding: 8px;
+            border-radius: 40px;
+        }
+        .mobile-bottom-nav a.active, .mobile-bottom-nav a:hover { color: #FF6F00; background: #FFF1E0; }
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-bottom-nav { display: flex; }
+            .main-content { padding: 20px 16px 80px; }
+            .card { padding: 20px; }
+        }
+        body.dark-mode {
+            background: #121826;
+        }
+        body.dark-mode .card, body.dark-mode .modal-card, body.dark-mode .location-preview {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+        body.dark-mode input, body.dark-mode select, body.dark-mode textarea {
+            background: #0f172a;
+            border-color: #334155;
+            color: white;
+        }
+        body.dark-mode label { color: #cbd5e1; }
+        body.dark-mode .mobile-bottom-nav { background: #0f172a; border-color: #1e293b; }
+        .dark-mode-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+        }
+        .safety-tip-card {
+            background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+            border-left: 4px solid #FF6F00;
+        }
+        body.dark-mode .safety-tip-card { background: #2d1f12; }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 560px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div id="appRoot"></div>
+
+<script>
+    // Firebase Configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyAV000TYMYxV_Oyj11LSSCYucW_r4WUEdk",
+        authDomain: "cdrrmo-27737.firebaseapp.com",
+        projectId: "cdrrmo-27737",
+        storageBucket: "cdrrmo-27737.firebasestorage.app",
+        messagingSenderId: "343644074048",
+        appId: "1:343644074048:web:17e75c48288f2a8e80efa5",
+        measurementId: "G-DD93NSV2C7"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // Helper Functions
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notify toast-${type}`;
+        const icon = type === 'success' ? '<i class="fas fa-check-circle"></i>' : (type === 'error' ? '<i class="fas fa-exclamation-circle"></i>' : '<i class="fas fa-info-circle"></i>');
+        toast.innerHTML = `${icon} ${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+    }
+
+    let activeModal = null;
+    function closeModal() { if (activeModal) activeModal.remove(); activeModal = null; }
+    function showModal(title, contentHtml, onConfirm = null, confirmText = "Confirm") {
+        closeModal();
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.innerHTML = `
+            <div class="modal-card">
+                <h3 style="margin-bottom: 16px; color:#0A2540; display:flex; align-items:center; gap:10px;"><i class="fas fa-exclamation-triangle" style="color:#FF6F00;"></i> ${title}</h3>
+                <div>${contentHtml}</div>
+                <div style="display: flex; gap: 12px; margin-top: 28px; justify-content: flex-end;">
+                    <button class="modal-cancel" style="background:#eef2f6; border:none; padding:10px 20px; border-radius:40px; cursor:pointer; font-weight:500;"><i class="fas fa-times"></i> Cancel</button>
+                    <button class="modal-confirm" style="background:#FF6F00; color:white; border:none; padding:10px 24px; border-radius:40px; cursor:pointer; font-weight:600;"><i class="fas fa-check"></i> ${confirmText}</button>
+                </div>
+            </div>
+        `;
+        overlay.querySelector('.modal-cancel').onclick = closeModal;
+        if (onConfirm) overlay.querySelector('.modal-confirm').onclick = () => { onConfirm(); closeModal(); };
+        else overlay.querySelector('.modal-confirm').onclick = closeModal;
+        document.body.appendChild(overlay);
+        activeModal = overlay;
+    }
+
+    function showLoader(show = true) {
+        let loader = document.getElementById('global-loader');
+        if (show && !loader) {
+            const div = document.createElement('div');
+            div.id = 'global-loader';
+            div.className = 'loader-overlay';
+            div.innerHTML = '<div class="spinner"></div>';
+            document.body.appendChild(div);
+        } else if (!show && loader) loader.remove();
+    }
+
+    let currentUser = null;
+    let userFullname = '';
+
+    // Auth check
+    auth.onAuthStateChanged(async (user) => {
+        if (!user) {
+            window.location.href = 'index.html';
+            return;
+        }
+        currentUser = user;
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        if (userDoc.exists) {
+            userFullname = userDoc.data().fullname || user.displayName || 'Citizen';
+        } else {
+            userFullname = user.displayName || 'User';
+        }
+        renderReportPage();
+    });
+
+    function renderReportPage() {
+        const container = document.getElementById('appRoot');
+        if (!container) return;
+
+        container.innerHTML = `
+            <div class="app-layout">
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <div class="sidebar-logo">
+                        <img src="https://wxyzofficial.sirv.com/CDRRMO/logo.png" width="38" style="border-radius:10px;">
+                        <span style="font-weight:700; font-size:1.1rem;">CDRRMO</span>
+                    </div>
+                    <nav>
+                        <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                        <a href="report.html" class="active-link"><i class="fas fa-exclamation-triangle"></i> Report Emergency</a>
+                        <a href="chats.html"><i class="fas fa-comments"></i> Emergency Chat</a>
+                        <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </nav>
+                    <div class="sidebar-footer">
+                        <button id="darkModeToggle" class="dark-mode-toggle"><i class="fas fa-moon"></i> Dark Mode</button>
+                    </div>
+                </div>
+
+                <!-- Main Content: Emergency Report Form -->
+                <div class="main-content">
+                    <div style="margin-bottom: 28px;">
+                        <h1 style="color: #0A2540; font-size: 1.8rem; display: flex; align-items: center; gap: 12px;"><i class="fas fa-bullhorn" style="color:#FF6F00;"></i> Emergency Report</h1>
+                        <p style="color: #475569; margin-top: 8px;"><i class="fas fa-clock"></i> Your report will be instantly sent to CDRRMO response units.</p>
+                    </div>
+
+                    <div class="card">
+                        <form id="emergencyForm">
+                            <div class="form-group">
+                                <label><i class="fas fa-fire"></i> Emergency Type <span style="color:#ef4444;">*</span></label>
+                                <select id="emergencyType" required>
+                                    <option value="Fire">🔥 Fire</option>
+                                    <option value="Vehicular Accident">🚗 Vehicular Accident</option>
+                                    <option value="Medical Emergency">🚑 Medical Emergency</option>
+                                    <option value="Flood">🌊 Flood</option>
+                                    <option value="Landslide">⛰️ Landslide</option>
+                                    <option value="Crime Incident">🚔 Crime Incident</option>
+                                    <option value="Rescue Operation">🪢 Rescue Operation</option>
+                                    <option value="Other">📢 Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fas fa-file-alt"></i> Description of Incident <span style="color:#ef4444;">*</span></label>
+                                <textarea id="description" rows="4" placeholder="Provide detailed information about the emergency (location details, number of people affected, hazards, etc.)" required></textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-phone-alt"></i> Contact Number <span style="color:#ef4444;">*</span></label>
+                                    <input type="tel" id="contactNumber" placeholder="e.g., 09171234567" required>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-map-marker-alt"></i> GPS Coordinates</label>
+                                    <button type="button" id="getLocationBtn" class="btn-outline" style="width:100%; justify-content:center;"><i class="fas fa-location-dot"></i> Get My Current Location</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <div id="locationPreview" class="location-preview">
+                                    <i class="fas fa-info-circle"></i> No location captured yet. Click the button above or enter manually.
+                                </div>
+                                <div class="form-row" style="margin-top: 12px;">
+                                    <input type="text" id="latitudeInput" placeholder="Latitude (e.g., 11.7758)">
+                                    <input type="text" id="longitudeInput" placeholder="Longitude (e.g., 124.8862)">
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 28px; display: flex; gap: 16px; justify-content: flex-end; flex-wrap: wrap;">
+                                <button type="button" id="cancelBtn" class="btn-outline"><i class="fas fa-arrow-left"></i> Cancel</button>
+                                <button type="submit" id="submitReportBtn" class="btn-primary"><i class="fas fa-paper-plane"></i> Submit Emergency Report</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Safety Tips Card -->
+                    <div class="card safety-tip-card" style="margin-top: 24px;">
+                        <h3 style="color:#FF6F00; display: flex; align-items: center; gap: 8px;"><i class="fas fa-shield-alt"></i> Before Submitting</h3>
+                        <ul style="margin-top: 12px; list-style: none; padding-left: 0;">
+                            <li style="margin-bottom: 8px;"><i class="fas fa-check-circle" style="color:#10b981; margin-right: 8px;"></i> Ensure your safety first. Do not put yourself in danger.</li>
+                            <li style="margin-bottom: 8px;"><i class="fas fa-map-pin" style="color:#FF6F00; margin-right: 8px;"></i> Provide accurate location details for faster response.</li>
+                            <li style="margin-bottom: 8px;"><i class="fas fa-people-arrows" style="color:#FF6F00; margin-right: 8px;"></i> Stay near the area if safe, to guide responders.</li>
+                            <li><i class="fas fa-phone" style="color:#10b981; margin-right: 8px;"></i> CDRRMO Hotline: <strong>+639357135886</strong> for voice calls.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Bottom Nav -->
+            <div class="mobile-bottom-nav">
+                <a href="dashboard.html"><i class="fas fa-home"></i></a>
+                <a href="report.html" class="active"><i class="fas fa-exclamation-triangle"></i></a>
+                <a href="chats.html"><i class="fas fa-comments"></i></a>
+                <a href="#" id="mobileLogoutBtn"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+        `;
+
+        // Dark Mode persistence
+        if (localStorage.getItem('cdrrmo-dark') === 'true') {
+            document.body.classList.add('dark-mode');
+            const darkBtn = document.getElementById('darkModeToggle');
+            if(darkBtn) { darkBtn.innerHTML = '<i class="fas fa-sun"></i> Light Mode'; }
+        }
+        document.getElementById('darkModeToggle')?.addEventListener('click', (e) => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('cdrrmo-dark', isDark);
+            const btn = e.currentTarget;
+            if(isDark) btn.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            else btn.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+        });
+
+        // Logout handlers
+        const logoutHandler = async () => {
+            showLoader(true);
+            await auth.signOut();
+            window.location.href = 'index.html';
+        };
+        document.getElementById('logoutBtn')?.addEventListener('click', logoutHandler);
+        document.getElementById('mobileLogoutBtn')?.addEventListener('click', logoutHandler);
+        document.getElementById('cancelBtn')?.addEventListener('click', () => window.location.href = 'dashboard.html');
+
+        // Get Location with Geolocation API
+        const getLocationBtn = document.getElementById('getLocationBtn');
+        const latInput = document.getElementById('latitudeInput');
+        const lngInput = document.getElementById('longitudeInput');
+        const locationPreviewDiv = document.getElementById('locationPreview');
+
+        getLocationBtn.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                showToast('Geolocation not supported by your browser', 'error');
+                return;
+            }
+            showLoader(true);
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lng = position.coords.longitude.toFixed(6);
+                    latInput.value = lat;
+                    lngInput.value = lng;
+                    locationPreviewDiv.innerHTML = `<i class="fas fa-check-circle" style="color:#10b981;"></i> Location captured: <strong>${lat}, ${lng}</strong><br><i class="fas fa-chart-line"></i> Accuracy: ${position.coords.accuracy} meters<br><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" style="color:#FF6F00;"><i class="fas fa-external-link-alt"></i> Open in Google Maps</a>`;
+                    showToast('Location acquired successfully', 'success');
+                    showLoader(false);
+                },
+                (error) => {
+                    showLoader(false);
+                    let errorMsg = 'Unable to retrieve location. ';
+                    if (error.code === 1) errorMsg += 'Permission denied. Please enable location services.';
+                    else if (error.code === 2) errorMsg += 'Position unavailable.';
+                    else errorMsg += 'Try again or enter manually.';
+                    showToast(errorMsg, 'error');
+                    locationPreviewDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${errorMsg}`;
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        // Real-time preview when manual lat/lng entered
+        const updateManualPreview = () => {
+            const lat = latInput.value.trim();
+            const lng = lngInput.value.trim();
+            if (lat && lng && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lng))) {
+                locationPreviewDiv.innerHTML = `<i class="fas fa-map-marker-alt"></i> Manual coordinates: <strong>${lat}, ${lng}</strong><br><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" style="color:#FF6F00;"><i class="fas fa-external-link-alt"></i> Open in Google Maps</a>`;
+            } else if (lat || lng) {
+                locationPreviewDiv.innerHTML = `<i class="fas fa-info-circle"></i> Partial coordinates: ${lat || '?'}, ${lng || '?'}`;
+            } else {
+                locationPreviewDiv.innerHTML = `<i class="fas fa-info-circle"></i> No location captured yet. Click "Get My Current Location" or enter manually.`;
+            }
+        };
+        latInput.addEventListener('input', updateManualPreview);
+        lngInput.addEventListener('input', updateManualPreview);
+
+        // Submit Report
+        const form = document.getElementById('emergencyForm');
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const type = document.getElementById('emergencyType').value;
+            const description = document.getElementById('description').value.trim();
+            const contact = document.getElementById('contactNumber').value.trim();
+            let latitude = latInput.value.trim();
+            let longitude = lngInput.value.trim();
+
+            if (!description) {
+                showToast('Please provide a description of the emergency', 'error');
+                return;
+            }
+            if (!contact) {
+                showToast('Contact number is required for responders', 'error');
+                return;
+            }
+            if (!latitude || !longitude) {
+                showModal('Location Required', 'Please provide GPS coordinates using the location button or manual entry.', null, 'OK');
+                return;
+            }
+
+            // Validate coordinates
+            const latNum = parseFloat(latitude);
+            const lngNum = parseFloat(longitude);
+            if (isNaN(latNum) || isNaN(lngNum) || latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+                showToast('Invalid coordinates. Please check latitude/longitude values.', 'error');
+                return;
+            }
+
+            showLoader(true);
+            try {
+                const reportData = {
+                    reportId: '',
+                    userId: currentUser.uid,
+                    fullname: userFullname,
+                    type: type,
+                    description: description,
+                    contact: contact,
+                    latitude: latitude,
+                    longitude: longitude,
+                    status: 'Pending',
+                    assignedUnit: '',
+                    createdAt: new Date().toISOString()
+                };
+                const docRef = await db.collection('reports').add(reportData);
+                await docRef.update({ reportId: docRef.id });
+                
+                // Create notification for the user confirming submission
+                await db.collection('notifications').add({
+                    userId: currentUser.uid,
+                    title: 'Report Submitted',
+                    message: `Your ${type} emergency report has been received. Responders will be dispatched. Reference: ${docRef.id.slice(0,8)}`,
+                    read: false,
+                    createdAt: new Date().toISOString()
+                });
+
+                showToast(`Emergency report submitted! Reference #${docRef.id.slice(0,6)}`, 'success');
+                // Reset form
+                document.getElementById('description').value = '';
+                document.getElementById('contactNumber').value = '';
+                latInput.value = '';
+                lngInput.value = '';
+                locationPreviewDiv.innerHTML = '<i class="fas fa-info-circle"></i> No location captured yet. Click the button above or enter manually.';
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 2000);
+            } catch (error) {
+                console.error(error);
+                showToast('Failed to submit report: ' + error.message, 'error');
+            } finally {
+                showLoader(false);
+            }
+        });
+    }
+
+    // Ensure DOM is ready
+    window.addEventListener('DOMContentLoaded', () => {
+        const root = document.createElement('div');
+        root.id = 'appRoot';
+        document.body.appendChild(root);
+        if (auth.currentUser) renderReportPage();
+    });
+</script>
+</body>
+</html>

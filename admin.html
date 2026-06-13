@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CDRRMO | Admin Command Center</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+    <link rel="shortcut icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+
+    <!-- Firebase v10 SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (Free Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #F7F9FC;
+            overflow-x: hidden;
+        }
+        .toast-notify {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e2a3a;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #FF6F00; }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-card {
+            background: white;
+            max-width: 550px;
+            width: 90%;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.25);
+            animation: slideUp 0.2s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .loader-overlay {
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(255,255,255,0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #FF6F00;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-primary {
+            background: #FF6F00;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover { background: #e05f00; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,111,0,0.3); }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #FF6F00;
+            color: #FF6F00;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-outline:hover { background: #FFF1E0; transform: translateY(-1px); }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.03);
+            transition: all 0.2s ease;
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #0A2540, #1e3a5f);
+            color: white;
+            border-radius: 28px;
+            padding: 24px 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-card i { font-size: 2rem; margin-bottom: 12px; opacity: 0.8; }
+        .stat-card .stat-value { font-size: 2rem; font-weight: 800; margin-top: 8px; }
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #0A2540;
+            color: white;
+            padding: 32px 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin: 4px 0;
+            border-radius: 16px;
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .sidebar a i { width: 24px; }
+        .sidebar a:hover, .sidebar .active-link {
+            background: rgba(255,111,0,0.2);
+            color: #FF6F00;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .main-content {
+            flex: 1;
+            padding: 28px 32px;
+            overflow-x: auto;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .data-table th, .data-table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #eef2f6;
+        }
+        .data-table th { background: #f8fafc; color: #0A2540; font-weight: 600; }
+        .data-table tr:hover { background: #f8fafc; }
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eef2ff;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 20px;
+            justify-content: space-around;
+            border-top: 1px solid #e2e8f0;
+            z-index: 100;
+        }
+        .mobile-bottom-nav a {
+            text-decoration: none;
+            font-size: 1.4rem;
+            color: #94a3b8;
+            transition: 0.2s;
+            padding: 8px;
+            border-radius: 40px;
+        }
+        .mobile-bottom-nav a.active, .mobile-bottom-nav a:hover { color: #FF6F00; background: #FFF1E0; }
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-bottom-nav { display: flex; }
+            .main-content { padding: 20px 16px 80px; }
+            .data-table th, .data-table td { padding: 10px; font-size: 0.75rem; }
+            .stat-card .stat-value { font-size: 1.5rem; }
+        }
+        body.dark-mode {
+            background: #121826;
+        }
+        body.dark-mode .card, body.dark-mode .modal-card, body.dark-mode .data-table, body.dark-mode .data-table th {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+        body.dark-mode .data-table td { border-color: #334155; }
+        body.dark-mode .data-table tr:hover { background: #2d3748; }
+        body.dark-mode input, body.dark-mode select { background: #0f172a; border-color: #475569; color: white; }
+        body.dark-mode .mobile-bottom-nav { background: #0f172a; border-color: #1e293b; }
+        body.dark-mode .role-badge { background: #334155; color: #e2e8f0; }
+        .chart-container { max-width: 400px; margin: 0 auto; }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 0 4px;
+            padding: 6px;
+            border-radius: 8px;
+            transition: 0.2s;
+            color: #64748b;
+        }
+        .action-btn:hover { background: #eef2f6; color: #FF6F00; }
+        body.dark-mode .action-btn:hover { background: #334155; }
+        .dark-mode-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+            padding: 10px;
+            border-radius: 40px;
+        }
+        .dark-mode-toggle:hover { background: rgba(255,255,255,0.1); }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div id="appRoot"></div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAV000TYMYxV_Oyj11LSSCYucW_r4WUEdk",
+        authDomain: "cdrrmo-27737.firebaseapp.com",
+        projectId: "cdrrmo-27737",
+        storageBucket: "cdrrmo-27737.firebasestorage.app",
+        messagingSenderId: "343644074048",
+        appId: "1:343644074048:web:17e75c48288f2a8e80efa5",
+        measurementId: "G-DD93NSV2C7"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    function showToast(msg, type='info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notify toast-${type}`;
+        const icon = type === 'success' ? '<i class="fas fa-check-circle"></i>' : (type === 'error' ? '<i class="fas fa-exclamation-circle"></i>' : '<i class="fas fa-info-circle"></i>');
+        toast.innerHTML = `${icon} ${msg}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+    }
+    function showLoader(show=true) {
+        let loader = document.getElementById('global-loader');
+        if(show && !loader) {
+            const div = document.createElement('div'); div.id='global-loader'; div.className='loader-overlay';
+            div.innerHTML='<div class="spinner"></div>'; document.body.appendChild(div);
+        } else if(!show && loader) loader.remove();
+    }
+    let activeModal = null;
+    function closeModal() { if(activeModal) activeModal.remove(); activeModal=null; }
+    function showModal(title, contentHtml, onConfirm=null, confirmText="Confirm") {
+        closeModal();
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.innerHTML = `
+            <div class="modal-card">
+                <h3 style="margin-bottom:16px; display:flex; align-items:center; gap:10px;"><i class="fas fa-cog" style="color:#FF6F00;"></i> ${title}</h3>
+                <div>${contentHtml}</div>
+                <div style="display:flex; gap:12px; margin-top:28px; justify-content:flex-end;">
+                    <button class="modal-cancel" style="background:#eef2f6; border:none; padding:10px 20px; border-radius:40px; cursor:pointer; font-weight:500;"><i class="fas fa-times"></i> Cancel</button>
+                    <button class="modal-confirm" style="background:#FF6F00; color:white; border:none; padding:10px 24px; border-radius:40px; cursor:pointer; font-weight:600;"><i class="fas fa-check"></i> ${confirmText}</button>
+                </div>
+            </div>
+        `;
+        overlay.querySelector('.modal-cancel').onclick = closeModal;
+        if(onConfirm) overlay.querySelector('.modal-confirm').onclick = () => { onConfirm(); closeModal(); };
+        else overlay.querySelector('.modal-confirm').onclick = closeModal;
+        document.body.appendChild(overlay);
+        activeModal = overlay;
+    }
+
+    let currentUser = null;
+    let usersUnsubscribe = null;
+    let volunteersUnsubscribe = null;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (!user) { window.location.href = 'index.html'; return; }
+        currentUser = user;
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        if (!userDoc.exists || userDoc.data().role !== 'Admin') {
+            showToast('Admin access only. Redirecting...', 'error');
+            setTimeout(() => window.location.href = 'dashboard.html', 1500);
+            return;
+        }
+        renderAdminDashboard();
+    });
+
+    function renderAdminDashboard() {
+        const container = document.getElementById('appRoot');
+        if(!container) return;
+        container.innerHTML = `
+            <div class="app-layout">
+                <div class="sidebar">
+                    <div class="sidebar-logo">
+                        <img src="https://wxyzofficial.sirv.com/CDRRMO/logo.png" width="38" style="border-radius:10px;">
+                        <span style="font-weight:700; font-size:1.1rem;">CDRRMO Admin</span>
+                    </div>
+                    <nav>
+                        <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                        <a href="report.html"><i class="fas fa-exclamation-triangle"></i> Report</a>
+                        <a href="chats.html"><i class="fas fa-comments"></i> Chat</a>
+                        <a href="unit.html"><i class="fas fa-truck-ambulance"></i> Unit Panel</a>
+                        <a href="admin.html" class="active-link"><i class="fas fa-crown"></i> Admin Console</a>
+                        <a href="#" id="logoutAdminBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </nav>
+                    <div class="sidebar-footer">
+                        <button id="darkModeAdminBtn" class="dark-mode-toggle"><i class="fas fa-moon"></i> Dark Mode</button>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <div style="margin-bottom: 28px;">
+                        <h1 style="color:#0A2540; display:flex; align-items:center; gap:12px;"><i class="fas fa-crown" style="color:#FF6F00;"></i> Administrator Dashboard</h1>
+                        <p style="color:#64748b; margin-top: 6px;"><i class="fas fa-shield-alt"></i> System-wide management & real-time analytics</p>
+                    </div>
+                    <div class="stat-grid" id="statsGrid">
+                        <div class="stat-card"><i class="fas fa-users"></i><div>Total Users</div><div class="stat-value" id="totalUsers">--</div></div>
+                        <div class="stat-card"><i class="fas fa-clipboard-list"></i><div>Total Reports</div><div class="stat-value" id="totalReports">--</div></div>
+                        <div class="stat-card"><i class="fas fa-fire"></i><div>Active Incidents</div><div class="stat-value" id="activeIncidents">--</div></div>
+                        <div class="stat-card"><i class="fas fa-truck-ambulance"></i><div>Response Units</div><div class="stat-value" id="responseUnits">--</div></div>
+                        <div class="stat-card"><i class="fas fa-hands-helping"></i><div>Volunteers</div><div class="stat-value" id="totalVols">--</div></div>
+                    </div>
+                    <div style="display: flex; flex-wrap:wrap; gap:24px; margin-bottom:32px;">
+                        <div class="card" style="flex:1; min-width:280px;">
+                            <h3 style="margin-bottom:16px;"><i class="fas fa-chart-bar" style="color:#FF6F00;"></i> Report Status</h3>
+                            <canvas id="reportsChart" width="300" height="200"></canvas>
+                        </div>
+                        <div class="card" style="flex:1; min-width:280px;">
+                            <h3 style="margin-bottom:16px;"><i class="fas fa-chart-pie" style="color:#FF6F00;"></i> User Role Distribution</h3>
+                            <canvas id="userRoleChart" width="300" height="200"></canvas>
+                        </div>
+                    </div>
+                    <div class="card" style="margin-bottom:28px;">
+                        <div class="section-header">
+                            <h3><i class="fas fa-users" style="color:#FF6F00;"></i> User Management</h3>
+                            <button id="addUserBtn" class="btn-outline"><i class="fas fa-user-plus"></i> Add User</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="data-table" id="usersTable">
+                                <thead>
+                                    <tr><th><i class="fas fa-user"></i> Name</th><th><i class="fas fa-envelope"></i> Email</th><th><i class="fas fa-tag"></i> Role</th><th><i class="fas fa-circle"></i> Status</th><th><i class="fas fa-cog"></i> Actions</th></tr>
+                                </thead>
+                                <tbody><tr><td colspan="5" style="text-align:center;"><i class="fas fa-spinner fa-pulse"></i> Loading users...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="section-header">
+                            <h3><i class="fas fa-hands-helping" style="color:#FF6F00;"></i> Volunteer Management</h3>
+                            <button id="addVolunteerBtn" class="btn-outline"><i class="fas fa-plus-circle"></i> Register Volunteer</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="data-table" id="volunteersTable">
+                                <thead>
+                                    <tr><th><i class="fas fa-user"></i> Full Name</th><th><i class="fas fa-envelope"></i> Email</th><th><i class="fas fa-phone"></i> Phone</th><th><i class="fas fa-flag-checkered"></i> Status</th><th><i class="fas fa-cog"></i> Actions</th></tr>
+                                </thead>
+                                <tbody><tr><td colspan="5" style="text-align:center;"><i class="fas fa-spinner fa-pulse"></i> Loading volunteers...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mobile-bottom-nav">
+                <a href="dashboard.html"><i class="fas fa-home"></i></a>
+                <a href="report.html"><i class="fas fa-exclamation-triangle"></i></a>
+                <a href="chats.html"><i class="fas fa-comments"></i></a>
+                <a href="admin.html" class="active"><i class="fas fa-crown"></i></a>
+            </div>
+        `;
+        if(localStorage.getItem('cdrrmo-dark') === 'true') {
+            document.body.classList.add('dark-mode');
+            const darkBtn = document.getElementById('darkModeAdminBtn');
+            if(darkBtn) darkBtn.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+        }
+        document.getElementById('darkModeAdminBtn')?.addEventListener('click', (e) => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('cdrrmo-dark', isDark);
+            const btn = e.currentTarget;
+            if(isDark) btn.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            else btn.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+        });
+        document.getElementById('logoutAdminBtn')?.addEventListener('click', async () => { await auth.signOut(); window.location.href='index.html'; });
+        
+        loadStatsAndCharts();
+        loadUsersRealtime();
+        loadVolunteersRealtime();
+        document.getElementById('addUserBtn')?.addEventListener('click', () => showAddUserModal());
+        document.getElementById('addVolunteerBtn')?.addEventListener('click', () => showAddVolunteerModal());
+    }
+
+    async function loadStatsAndCharts() {
+        db.collection('users').onSnapshot(snap => {
+            const total = snap.size;
+            const responseUnits = snap.docs.filter(d => d.data().role === 'Response Unit').length;
+            const admins = snap.docs.filter(d => d.data().role === 'Admin').length;
+            const citizens = total - admins - responseUnits;
+            document.getElementById('totalUsers').innerText = total;
+            document.getElementById('responseUnits').innerText = responseUnits;
+            if(window.roleChart) window.roleChart.destroy();
+            const ctxRole = document.getElementById('userRoleChart')?.getContext('2d');
+            if(ctxRole) window.roleChart = new Chart(ctxRole, { 
+                type: 'doughnut', 
+                data: { labels: ['Citizens', 'Response Units', 'Admins'], 
+                datasets: [{ data: [citizens, responseUnits, admins], 
+                backgroundColor: ['#FF6F00', '#0A2540', '#10b981'],
+                borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        });
+        db.collection('reports').onSnapshot(snap => {
+            const total = snap.size;
+            const active = snap.docs.filter(d => d.data().status === 'Pending' || d.data().status === 'Responding').length;
+            document.getElementById('totalReports').innerText = total;
+            document.getElementById('activeIncidents').innerText = active;
+            const pending = snap.docs.filter(d => d.data().status === 'Pending').length;
+            const responding = snap.docs.filter(d => d.data().status === 'Responding').length;
+            const resolved = snap.docs.filter(d => d.data().status === 'Resolved').length;
+            if(window.reportChart) window.reportChart.destroy();
+            const ctxRep = document.getElementById('reportsChart')?.getContext('2d');
+            if(ctxRep) window.reportChart = new Chart(ctxRep, { 
+                type: 'bar', 
+                data: { labels: ['Pending', 'Responding', 'Resolved'], 
+                datasets: [{ label: 'Number of Reports', data: [pending, responding, resolved], 
+                backgroundColor: '#FF6F00', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+            });
+        });
+        db.collection('volunteers').onSnapshot(snap => document.getElementById('totalVols').innerText = snap.size);
+    }
+
+    function loadUsersRealtime() {
+        if(usersUnsubscribe) usersUnsubscribe();
+        usersUnsubscribe = db.collection('users').onSnapshot(snap => {
+            const tbody = document.querySelector('#usersTable tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            snap.forEach(doc => {
+                const u = doc.data();
+                const roleIcon = u.role === 'Admin' ? 'fa-crown' : (u.role === 'Response Unit' ? 'fa-truck-ambulance' : 'fa-user');
+                tbody.innerHTML += `
+                    <tr>
+                        <td><i class="fas ${roleIcon}" style="color:#FF6F00; width:20px;"></i> ${escapeHtml(u.fullname || 'N/A')}</td>
+                        <td><i class="fas fa-envelope"></i> ${escapeHtml(u.email)}</td>
+                        <td><span class="role-badge"><i class="fas ${roleIcon}"></i> ${u.role}</span></td>
+                        <td><span class="role-badge" style="background:${u.status === 'Active' ? '#D1FAE5' : '#FEE2E2'}"><i class="fas ${u.status === 'Active' ? 'fa-check-circle' : 'fa-ban'}"></i> ${u.status || 'Active'}</span></td>
+                        <td>
+                            <button class="action-btn" title="Promote to Admin" onclick="window.promoteToAdmin('${doc.id}')"><i class="fas fa-crown"></i></button>
+                            <button class="action-btn" title="Assign Response Unit" onclick="window.assignResponseUnit('${doc.id}')"><i class="fas fa-truck-ambulance"></i></button>
+                            <button class="action-btn" title="Revoke to User" onclick="window.revokeToUser('${doc.id}')"><i class="fas fa-undo-alt"></i></button>
+                            <button class="action-btn" title="${u.status === 'Active' ? 'Disable' : 'Enable'} User" onclick="window.toggleUserStatus('${doc.id}', '${u.status}')"><i class="fas ${u.status === 'Active' ? 'fa-ban' : 'fa-check-circle'}"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+    }
+
+    function loadVolunteersRealtime() {
+        if(volunteersUnsubscribe) volunteersUnsubscribe();
+        volunteersUnsubscribe = db.collection('volunteers').onSnapshot(snap => {
+            const tbody = document.querySelector('#volunteersTable tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            snap.forEach(doc => {
+                const v = doc.data();
+                tbody.innerHTML += `
+                    <tr>
+                        <td><i class="fas fa-user"></i> ${escapeHtml(v.fullname)}</td>
+                        <td><i class="fas fa-envelope"></i> ${escapeHtml(v.email)}</td>
+                        <td><i class="fas fa-phone"></i> ${escapeHtml(v.phone || 'N/A')}</td>
+                        <td><span class="role-badge" style="background:${v.status === 'Approved' ? '#D1FAE5' : '#FEF3C7'}"><i class="fas ${v.status === 'Approved' ? 'fa-check-circle' : 'fa-clock'}"></i> ${v.status}</span></td>
+                        <td>
+                            ${v.status !== 'Approved' ? `<button class="action-btn" title="Approve" onclick="window.approveVolunteer('${doc.id}')"><i class="fas fa-check-circle" style="color:#10b981;"></i></button>` : ''}
+                            <button class="action-btn" title="Delete" onclick="window.rejectVolunteer('${doc.id}')"><i class="fas fa-trash-alt" style="color:#ef4444;"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+    }
+
+    window.promoteToAdmin = async (uid) => { await db.collection('users').doc(uid).update({ role: 'Admin' }); showToast('User promoted to Admin', 'success'); };
+    window.assignResponseUnit = async (uid) => { await db.collection('users').doc(uid).update({ role: 'Response Unit' }); showToast('Assigned as Response Unit', 'success'); };
+    window.revokeToUser = async (uid) => { await db.collection('users').doc(uid).update({ role: 'User' }); showToast('Role revoked to User', 'success'); };
+    window.toggleUserStatus = async (uid, currentStatus) => {
+        const newStatus = currentStatus === 'Active' ? 'Disabled' : 'Active';
+        await db.collection('users').doc(uid).update({ status: newStatus });
+        showToast(`User ${newStatus === 'Active' ? 'enabled' : 'disabled'}`, 'info');
+    };
+    window.approveVolunteer = async (id) => { await db.collection('volunteers').doc(id).update({ status: 'Approved' }); showToast('Volunteer approved', 'success'); };
+    window.rejectVolunteer = async (id) => { await db.collection('volunteers').doc(id).delete(); showToast('Volunteer removed', 'info'); };
+
+    function showAddUserModal() {
+        showModal('Add New User', `
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div><i class="fas fa-user"></i> <input id="newUserName" placeholder="Full Name" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+                <div><i class="fas fa-envelope"></i> <input id="newUserEmail" placeholder="Email" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+                <div><i class="fas fa-key"></i> <input id="newUserPass" type="password" placeholder="Temporary Password (min 6 chars)" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+                <div><i class="fas fa-tag"></i> <select id="newUserRole" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"><option value="User">Citizen</option><option value="Response Unit">Response Unit</option><option value="Admin">Admin</option></select></div>
+            </div>
+        `, async () => {
+            const name = document.getElementById('newUserName')?.value;
+            const email = document.getElementById('newUserEmail')?.value;
+            const pass = document.getElementById('newUserPass')?.value;
+            const role = document.getElementById('newUserRole')?.value;
+            if(!name || !email || !pass) { showToast('All fields required', 'error'); return; }
+            if(pass.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+            showLoader(true);
+            try {
+                const userCred = await auth.createUserWithEmailAndPassword(email, pass);
+                await db.collection('users').doc(userCred.user.uid).set({
+                    uid: userCred.user.uid, fullname: name, email: email, role: role, status: 'Active', createdAt: new Date().toISOString(), lastLogin: new Date().toISOString()
+                });
+                showToast(`User ${name} created successfully`, 'success');
+                closeModal();
+            } catch(e) { showToast(e.message, 'error'); } finally { showLoader(false); }
+        }, 'Create User');
+    }
+
+    function showAddVolunteerModal() {
+        showModal('Register Volunteer', `
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div><i class="fas fa-user"></i> <input id="volFullname" placeholder="Full Name" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+                <div><i class="fas fa-envelope"></i> <input id="volEmail" placeholder="Email Address" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+                <div><i class="fas fa-phone"></i> <input id="volPhone" placeholder="Phone Number" style="width:100%; margin-top:6px; padding:12px; border-radius:16px; border:1px solid #e2e8f0;"></div>
+            </div>
+        `, async () => {
+            const name = document.getElementById('volFullname')?.value;
+            const email = document.getElementById('volEmail')?.value;
+            const phone = document.getElementById('volPhone')?.value;
+            if(!name || !email) { showToast('Name and Email required', 'error'); return; }
+            showLoader(true);
+            await db.collection('volunteers').add({ fullname: name, email, phone: phone || '', status: 'Pending', createdAt: new Date().toISOString() });
+            showToast('Volunteer added, pending approval', 'success');
+            showLoader(false);
+            closeModal();
+        }, 'Add Volunteer');
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const root = document.createElement('div'); root.id='appRoot'; document.body.appendChild(root);
+        if(auth.currentUser) renderAdminDashboard();
+    });
+</script>
+</body>
+</html>

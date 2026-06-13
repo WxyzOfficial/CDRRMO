@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CDRRMO | Catbalogan City Disaster Risk Reduction & Emergency</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+    <link rel="shortcut icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+
+    <!-- Firebase v10 Modular SDK (Compat for ease) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #F7F9FC;
+            overflow-x: hidden;
+        }
+
+        /* Custom Toast Notifications */
+        .toast-notify {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e2a3a;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+            font-size: 0.9rem;
+            transition: 0.2s ease;
+            pointer-events: none;
+        }
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #FF6F00; }
+
+        /* Custom Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-card {
+            background: white;
+            max-width: 480px;
+            width: 90%;
+            border-radius: 28px;
+            padding: 28px 24px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.25);
+            transform: scale(1);
+            transition: 0.2s;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Loader */
+        .loader-overlay {
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(255,255,255,0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #FF6F00;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Buttons & UI */
+        .btn-primary {
+            background: #FF6F00;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+        .btn-primary:hover {
+            background: #e05f00;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,111,0,0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #FF6F00;
+            color: #FF6F00;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-outline:hover {
+            background: #FFF1E0;
+            transform: translateY(-1px);
+        }
+        .card-hover {
+            transition: all 0.25s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.12);
+        }
+        input, textarea, select {
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 12px 16px;
+            width: 100%;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #FF6F00;
+            box-shadow: 0 0 0 3px rgba(255,111,0,0.2);
+        }
+        .emergency-hotline-card {
+            background: linear-gradient(135deg, #0A2540 0%, #0F2F48 100%);
+            border-radius: 32px;
+            padding: 28px;
+            color: white;
+            text-align: center;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        footer {
+            background: #0A2540;
+            color: #94a3b8;
+            padding: 32px 20px;
+            text-align: center;
+            margin-top: 60px;
+            border-radius: 32px 32px 0 0;
+        }
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2rem !important; }
+            .btn-primary, .btn-outline { padding: 10px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="appRoot"></div>
+
+    <script>
+        // ---------- FIREBASE INIT ----------
+        const firebaseConfig = {
+            apiKey: "AIzaSyAV000TYMYxV_Oyj11LSSCYucW_r4WUEdk",
+            authDomain: "cdrrmo-27737.firebaseapp.com",
+            projectId: "cdrrmo-27737",
+            storageBucket: "cdrrmo-27737.firebasestorage.app",
+            messagingSenderId: "343644074048",
+            appId: "1:343644074048:web:17e75c48288f2a8e80efa5",
+            measurementId: "G-DD93NSV2C7"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ---------- GLOBAL UI HELPERS ----------
+        function showToast(message, type = 'info') {
+            const toastDiv = document.createElement('div');
+            toastDiv.className = `toast-notify toast-${type}`;
+            toastDiv.innerText = message;
+            document.body.appendChild(toastDiv);
+            setTimeout(() => {
+                toastDiv.style.opacity = '0';
+                setTimeout(() => toastDiv.remove(), 300);
+            }, 3200);
+        }
+
+        let activeModal = null;
+        function closeModal() {
+            if (activeModal) activeModal.remove();
+            activeModal = null;
+        }
+
+        function showModal(title, contentHtml, onConfirm = null, confirmText = "Confirm", showCancel = true) {
+            closeModal();
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <h3 style="font-size: 1.6rem; margin-bottom: 16px; color: #0A2540;">${title}</h3>
+                    <div>${contentHtml}</div>
+                    <div style="display: flex; gap: 12px; margin-top: 28px; justify-content: flex-end;">
+                        ${showCancel ? '<button class="modal-cancel-btn" style="background:#eef2f6; border:none; padding:10px 20px; border-radius:40px; font-weight:500; cursor:pointer;">Cancel</button>' : ''}
+                        <button class="modal-confirm-btn" style="background:#FF6F00; color:white; border:none; padding:10px 24px; border-radius:40px; font-weight:600; cursor:pointer;">${confirmText}</button>
+                    </div>
+                </div>
+            `;
+            const cancelBtn = overlay.querySelector('.modal-cancel-btn');
+            if (cancelBtn) cancelBtn.onclick = closeModal;
+            const confirmBtn = overlay.querySelector('.modal-confirm-btn');
+            if (onConfirm) confirmBtn.onclick = () => { onConfirm(); closeModal(); };
+            else confirmBtn.onclick = closeModal;
+            document.body.appendChild(overlay);
+            activeModal = overlay;
+        }
+
+        function showLoader(show = true) {
+            let loader = document.getElementById('global-loader');
+            if (show && !loader) {
+                const div = document.createElement('div');
+                div.id = 'global-loader';
+                div.className = 'loader-overlay';
+                div.innerHTML = '<div class="spinner"></div>';
+                document.body.appendChild(div);
+            } else if (!show && loader) loader.remove();
+        }
+
+        // ---------- AUTH & REDIRECT ----------
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                // Update last login & ensure user doc exists
+                const userRef = db.collection('users').doc(user.uid);
+                const docSnap = await userRef.get();
+                if (!docSnap.exists) {
+                    await userRef.set({
+                        uid: user.uid,
+                        fullname: user.displayName || 'Citizen',
+                        email: user.email,
+                        role: 'User',
+                        status: 'Active',
+                        createdAt: new Date().toISOString(),
+                        lastLogin: new Date().toISOString()
+                    });
+                } else {
+                    await userRef.update({ lastLogin: new Date().toISOString() });
+                }
+                // Redirect to dashboard
+                window.location.href = 'dashboard.html';
+            } else {
+                // Still on index page -> render landing
+                renderLandingPage();
+            }
+        });
+
+        // ---------- LANDING PAGE RENDER (index.html) ----------
+        function renderLandingPage() {
+            const container = document.getElementById('appRoot');
+            if (!container) return;
+            container.innerHTML = `
+                <div style="max-width: 1400px; margin: 0 auto; padding: 20px 28px;">
+                    <!-- Header with Logos -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 40px;">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <img src="https://wxyzofficial.sirv.com/CDRRMO/Catbalogan_City_Seal.png" alt="City Seal" width="55" height="55" style="object-fit: contain;">
+                            <img src="https://wxyzofficial.sirv.com/CDRRMO/logo.png" alt="CDRRMO Logo" width="50" height="50" style="object-fit: contain;">
+                            <div>
+                                <h1 style="font-size: 1.5rem; color: #0A2540;">CDRRMO</h1>
+                                <p style="font-size: 0.75rem; color: #FF6F00;">Catbalogan City</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 12px;">
+                            <button id="navLoginBtn" class="btn-primary">Login</button>
+                            <button id="navRegisterBtn" class="btn-outline">Register</button>
+                        </div>
+                    </div>
+
+                    <!-- Hero Section -->
+                    <div style="text-align: center; margin: 30px 0 50px 0;">
+                        <h1 class="hero-title" style="font-size: 3.2rem; color: #0A2540; font-weight: 800;">Catbalogan City <span style="color: #FF6F00;">Disaster Response</span></h1>
+                        <p style="font-size: 1.2rem; color: #334155; max-width: 650px; margin: 20px auto;">24/7 Emergency Management, Real-time Alerts, and Response Coordination for every Catbaloganon.</p>
+                        <div style="display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 32px;">
+                            <button id="heroReportBtn" class="btn-primary" style="padding: 14px 32px;">🚨 Report Emergency</button>
+                            <button id="heroCallBtn" class="btn-outline">📞 Emergency Hotline</button>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Hotline Card (Prominent) -->
+                    <div class="emergency-hotline-card card-hover" style="max-width: 500px; margin: 0 auto 60px auto;">
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 12px;">
+                            <span style="font-size: 2rem;">🚨</span>
+                            <h3 style="color: white;">24/7 Emergency Hotline</h3>
+                        </div>
+                        <a href="tel:+639357135886" style="font-size: 2.4rem; font-weight: 800; color: #FF6F00; text-decoration: none; letter-spacing: 1px;">+639357135886</a>
+                        <p style="margin-top: 12px; opacity: 0.8;">Call for immediate assistance — Fire, Medical, Rescue, Flood</p>
+                    </div>
+
+                    <!-- Emergency Statistics Section -->
+                    <div style="margin: 50px 0;">
+                        <h2 style="text-align: center; color: #0A2540; margin-bottom: 32px;">Live Emergency Overview</h2>
+                        <div style="display: flex; flex-wrap: wrap; gap: 24px; justify-content: center;">
+                            <div class="stat-card card-hover" style="min-width: 180px; text-align: center;">
+                                <div style="font-size: 2.2rem; font-weight: 800; color: #FF6F00;" id="statActiveIncidents">--</div>
+                                <div>Active Incidents</div>
+                            </div>
+                            <div class="stat-card card-hover" style="min-width: 180px; text-align: center;">
+                                <div style="font-size: 2.2rem; font-weight: 800; color: #FF6F00;" id="statResponders">--</div>
+                                <div>Response Units</div>
+                            </div>
+                            <div class="stat-card card-hover" style="min-width: 180px; text-align: center;">
+                                <div style="font-size: 2.2rem; font-weight: 800; color: #FF6F00;" id="statReportsTotal">--</div>
+                                <div>Total Reports (Month)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- About CDRRMO -->
+                    <div style="background: white; border-radius: 32px; padding: 40px 30px; margin: 40px 0; box-shadow: 0 8px 20px rgba(0,0,0,0.02);">
+                        <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center;">
+                            <div style="flex:1;">
+                                <h2 style="color: #0A2540; margin-bottom: 16px;">About CDRRMO</h2>
+                                <p style="color: #334155; line-height: 1.5;">The Catbalogan City Disaster Risk Reduction and Management Office (CDRRMO) is committed to building a resilient community through proactive disaster preparedness, rapid emergency response, and innovative technology. Our platform connects citizens with responders in real-time to save lives and protect property.</p>
+                                <div style="margin-top: 24px; display: flex; gap: 20px;">
+                                    <span>✔️ Real-time Reporting</span>
+                                    <span>✔️ Geolocation Dispatch</span>
+                                    <span>✔️ Volunteer Network</span>
+                                </div>
+                            </div>
+                            <div style="flex:0.5; text-align:center;">
+                                <img src="https://wxyzofficial.sirv.com/CDRRMO/logo.png" width="120" alt="CDRRMO">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <footer>
+                        <p>Catbalogan City Disaster Risk Reduction & Emergency Office | Always Ready, Always Safe.</p>
+                        <p style="margin-top: 12px; font-size: 0.8rem;">Emergency Hotline: +639357135886 | Official Government Platform</p>
+                    </footer>
+                </div>
+            `;
+
+            // Attach event listeners for buttons
+            document.getElementById('navLoginBtn')?.addEventListener('click', () => showAuthModal('login'));
+            document.getElementById('navRegisterBtn')?.addEventListener('click', () => showAuthModal('signup'));
+            document.getElementById('heroReportBtn')?.addEventListener('click', () => {
+                if (auth.currentUser) window.location.href = 'report.html';
+                else showAuthModal('login', 'Please login to submit a report');
+            });
+            document.getElementById('heroCallBtn')?.addEventListener('click', () => {
+                window.location.href = 'tel:+639357135886';
+            });
+
+            // Load realtime stats from Firestore (Active incidents = reports with status Pending/Responding)
+            const reportsQuery = db.collection('reports');
+            reportsQuery.onSnapshot((snapshot) => {
+                const totalThisMonth = snapshot.docs.filter(doc => {
+                    const createdAt = doc.data().createdAt ? new Date(doc.data().createdAt) : null;
+                    const now = new Date();
+                    return createdAt && createdAt.getMonth() === now.getMonth() && createdAt.getFullYear() === now.getFullYear();
+                }).length;
+                const activeIncidents = snapshot.docs.filter(doc => doc.data().status === 'Pending' || doc.data().status === 'Responding').length;
+                document.getElementById('statActiveIncidents') && (document.getElementById('statActiveIncidents').innerText = activeIncidents);
+                document.getElementById('statReportsTotal') && (document.getElementById('statReportsTotal').innerText = totalThisMonth);
+            });
+            db.collection('users').where('role', 'in', ['Response Unit', 'Admin']).onSnapshot((snap) => {
+                document.getElementById('statResponders') && (document.getElementById('statResponders').innerText = snap.size);
+            });
+        }
+
+        // ---------- AUTH MODAL (Login/Signup/Forgot/Google) ----------
+        function showAuthModal(mode, preMessage = null) {
+            if (preMessage) showToast(preMessage, 'info');
+            if (mode === 'login') {
+                showModal('Sign in to CDRRMO', `
+                    <div style="margin-bottom: 12px;">
+                        <input type="email" id="modalLoginEmail" placeholder="Email address" autocomplete="email" style="margin-bottom: 16px;">
+                        <input type="password" id="modalLoginPassword" placeholder="Password" autocomplete="current-password">
+                        <div style="text-align: right; margin-top: 8px;"><a href="#" id="forgotPasswordLink" style="color: #FF6F00; font-size: 0.85rem;">Forgot password?</a></div>
+                        <button id="googleAuthBtn" style="background: #0A2540; color: white; width: 100%; margin-top: 20px; padding: 12px; border-radius: 40px; border: none; font-weight: 600; cursor: pointer;">🌐 Sign in with Google</button>
+                    </div>
+                `, async () => {
+                    const email = document.getElementById('modalLoginEmail')?.value;
+                    const password = document.getElementById('modalLoginPassword')?.value;
+                    if (!email || !password) {
+                        showToast('Please enter email and password', 'error');
+                        return;
+                    }
+                    showLoader(true);
+                    try {
+                        await auth.signInWithEmailAndPassword(email, password);
+                        showToast('Login successful! Redirecting...', 'success');
+                        // onAuthStateChanged will redirect
+                    } catch (error) {
+                        showToast(error.message, 'error');
+                    } finally {
+                        showLoader(false);
+                    }
+                }, 'Login', true);
+                // attach forgot password after modal renders
+                setTimeout(() => {
+                    const forgotLink = document.getElementById('forgotPasswordLink');
+                    if (forgotLink) {
+                        forgotLink.onclick = (e) => {
+                            e.preventDefault();
+                            closeModal();
+                            showModal('Reset Password', `
+                                <p>Enter your email address and we'll send a password reset link.</p>
+                                <input id="resetEmailInput" type="email" placeholder="Your email" style="margin-top: 16px;">
+                            `, async () => {
+                                const resetEmail = document.getElementById('resetEmailInput')?.value;
+                                if (!resetEmail) { showToast('Enter email', 'error'); return; }
+                                showLoader(true);
+                                try {
+                                    await auth.sendPasswordResetEmail(resetEmail);
+                                    showToast('Password reset email sent!', 'success');
+                                    closeModal();
+                                } catch (err) { showToast(err.message, 'error'); } finally { showLoader(false); }
+                            }, 'Send Reset Link', true);
+                        };
+                    }
+                    const googleBtn = document.getElementById('googleAuthBtn');
+                    if (googleBtn) {
+                        googleBtn.onclick = async () => {
+                            const provider = new firebase.auth.GoogleAuthProvider();
+                            showLoader(true);
+                            try {
+                                const result = await auth.signInWithPopup(provider);
+                                const user = result.user;
+                                const userRef = db.collection('users').doc(user.uid);
+                                const snap = await userRef.get();
+                                if (!snap.exists) {
+                                    await userRef.set({
+                                        uid: user.uid,
+                                        fullname: user.displayName || 'User',
+                                        email: user.email,
+                                        role: 'User',
+                                        status: 'Active',
+                                        createdAt: new Date().toISOString(),
+                                        lastLogin: new Date().toISOString()
+                                    });
+                                } else {
+                                    await userRef.update({ lastLogin: new Date().toISOString() });
+                                }
+                                showToast('Google sign in successful');
+                                // redirect handled by onAuthStateChanged
+                            } catch (err) {
+                                showToast(err.message, 'error');
+                            } finally {
+                                showLoader(false);
+                                closeModal();
+                            }
+                        };
+                    }
+                }, 50);
+            } 
+            else if (mode === 'signup') {
+                showModal('Create Account', `
+                    <div style="margin-bottom: 8px;">
+                        <input id="signupFullname" placeholder="Full Name" style="margin-bottom: 14px;">
+                        <input id="signupEmail" type="email" placeholder="Email Address" style="margin-bottom: 14px;">
+                        <input id="signupPassword" type="password" placeholder="Password (min 6 characters)">
+                        <button id="googleSignupBtn" style="background: #0A2540; color: white; width: 100%; margin-top: 20px; padding: 12px; border-radius: 40px; border: none; font-weight: 600;">🌐 Sign up with Google</button>
+                        <p style="font-size: 0.7rem; margin-top: 12px; color:#64748b;">By registering, you agree to CDRRMO terms</p>
+                    </div>
+                `, async () => {
+                    const fullname = document.getElementById('signupFullname')?.value;
+                    const email = document.getElementById('signupEmail')?.value;
+                    const password = document.getElementById('signupPassword')?.value;
+                    if (!fullname || !email || !password) {
+                        showToast('All fields required', 'error');
+                        return;
+                    }
+                    if (password.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+                    showLoader(true);
+                    try {
+                        const userCred = await auth.createUserWithEmailAndPassword(email, password);
+                        await db.collection('users').doc(userCred.user.uid).set({
+                            uid: userCred.user.uid,
+                            fullname: fullname,
+                            email: email,
+                            role: 'User',
+                            status: 'Active',
+                            createdAt: new Date().toISOString(),
+                            lastLogin: new Date().toISOString()
+                        });
+                        showToast('Registration successful! Redirecting...', 'success');
+                        // onAuthStateChanged will redirect after login
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                    } finally {
+                        showLoader(false);
+                    }
+                }, 'Register', true);
+                setTimeout(() => {
+                    const googleSignup = document.getElementById('googleSignupBtn');
+                    if (googleSignup) {
+                        googleSignup.onclick = async () => {
+                            const provider = new firebase.auth.GoogleAuthProvider();
+                            showLoader(true);
+                            try {
+                                const result = await auth.signInWithPopup(provider);
+                                const user = result.user;
+                                const userRef = db.collection('users').doc(user.uid);
+                                const snap = await userRef.get();
+                                if (!snap.exists) {
+                                    await userRef.set({
+                                        uid: user.uid,
+                                        fullname: user.displayName || 'Citizen',
+                                        email: user.email,
+                                        role: 'User',
+                                        status: 'Active',
+                                        createdAt: new Date().toISOString(),
+                                        lastLogin: new Date().toISOString()
+                                    });
+                                }
+                                showToast('Google registration success');
+                                closeModal();
+                            } catch (err) { showToast(err.message, 'error'); } finally { showLoader(false); }
+                        };
+                    }
+                }, 50);
+            }
+        }
+
+        // Initial render (if not logged in)
+        if (!auth.currentUser) {
+            renderLandingPage();
+        } else {
+            // If somehow already logged in, let onAuthStateChanged handle redirect
+            const container = document.getElementById('appRoot');
+            if(container) container.innerHTML = '<div style="text-align:center; margin-top:100px;"><div class="spinner"></div><p>Redirecting to dashboard...</p></div>';
+        }
+    </script>
+</body>
+</html>

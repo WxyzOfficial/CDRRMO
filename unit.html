@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CDRRMO | Response Unit Command Center</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+    <link rel="shortcut icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="https://wxyzofficial.sirv.com/CDRRMO/logo.png">
+
+    <!-- Firebase v10 SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Font Awesome 6 (Free Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #F7F9FC;
+            overflow-x: hidden;
+        }
+
+        /* Toast Notifications */
+        .toast-notify {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e2a3a;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 500;
+            backdrop-filter: blur(8px);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #FF6F00; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-card {
+            background: white;
+            max-width: 500px;
+            width: 90%;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.25);
+            animation: slideUp 0.2s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Loader */
+        .loader-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #FF6F00;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .btn-primary {
+            background: #FF6F00;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            background: #e05f00;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,111,0,0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #FF6F00;
+            color: #FF6F00;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-outline:hover {
+            background: #FFF1E0;
+            transform: translateY(-1px);
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #0A2540 0%, #143450 100%);
+            color: white;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-card span { font-size: 0.8rem; opacity: 0.8; display: block; margin-bottom: 8px; }
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #0A2540;
+            color: white;
+            padding: 32px 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin: 4px 0;
+            border-radius: 16px;
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .sidebar a i { width: 24px; }
+        .sidebar a:hover, .sidebar .active-link {
+            background: rgba(255,111,0,0.2);
+            color: #FF6F00;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .main-content {
+            flex: 1;
+            padding: 28px 32px;
+            overflow-x: auto;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            align-items: center;
+        }
+        .filter-bar input, .filter-bar select {
+            padding: 12px 18px;
+            border-radius: 40px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+        .filter-bar input:focus, .filter-bar select:focus {
+            outline: none;
+            border-color: #FF6F00;
+            box-shadow: 0 0 0 3px rgba(255,111,0,0.1);
+        }
+        .report-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .report-item {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            transition: 0.2s;
+            border-left: 6px solid #FF6F00;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .report-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .status-Pending { background: #FEF3C7; color: #D97706; }
+        .status-Responding { background: #DBEAFE; color: #2563EB; }
+        .status-Resolved { background: #D1FAE5; color: #059669; }
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 20px;
+            justify-content: space-around;
+            border-top: 1px solid #e2e8f0;
+            z-index: 100;
+        }
+        .mobile-bottom-nav a {
+            text-decoration: none;
+            font-size: 1.4rem;
+            color: #94a3b8;
+            transition: 0.2s;
+            padding: 8px;
+            border-radius: 40px;
+        }
+        .mobile-bottom-nav a.active, .mobile-bottom-nav a:hover { color: #FF6F00; background: #FFF1E0; }
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-bottom-nav { display: flex; }
+            .main-content { padding: 20px 16px 80px; }
+            .stat-card { padding: 16px; }
+            .incident-counter { font-size: 1.5rem; }
+        }
+        body.dark-mode {
+            background: #121826;
+        }
+        body.dark-mode .card, body.dark-mode .report-item, body.dark-mode .modal-card {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+        body.dark-mode .filter-bar input, body.dark-mode .filter-bar select {
+            background: #0f172a;
+            border-color: #334155;
+            color: white;
+        }
+        body.dark-mode .mobile-bottom-nav { background: #0f172a; border-color: #1e293b; }
+        body.dark-mode .status-Pending { background: #422c1a; color: #f59e0b; }
+        body.dark-mode .status-Responding { background: #1e3a5f; color: #60a5fa; }
+        body.dark-mode .status-Resolved { background: #064e3b; color: #34d399; }
+        .incident-counter {
+            font-size: 2rem;
+            font-weight: 800;
+        }
+        .dark-mode-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+            padding: 10px;
+            border-radius: 40px;
+        }
+        .dark-mode-toggle:hover { background: rgba(255,255,255,0.1); }
+        .location-link {
+            color: #FF6F00;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .location-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div id="appRoot"></div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAV000TYMYxV_Oyj11LSSCYucW_r4WUEdk",
+        authDomain: "cdrrmo-27737.firebaseapp.com",
+        projectId: "cdrrmo-27737",
+        storageBucket: "cdrrmo-27737.firebasestorage.app",
+        messagingSenderId: "343644074048",
+        appId: "1:343644074048:web:17e75c48288f2a8e80efa5",
+        measurementId: "G-DD93NSV2C7"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    function showToast(msg, type='info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notify toast-${type}`;
+        const icon = type === 'success' ? '<i class="fas fa-check-circle"></i>' : (type === 'error' ? '<i class="fas fa-exclamation-circle"></i>' : '<i class="fas fa-info-circle"></i>');
+        toast.innerHTML = `${icon} ${msg}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+    }
+    function showLoader(show=true) {
+        let loader = document.getElementById('global-loader');
+        if(show && !loader) {
+            const div = document.createElement('div'); div.id='global-loader'; div.className='loader-overlay';
+            div.innerHTML='<div class="spinner"></div>'; document.body.appendChild(div);
+        } else if(!show && loader) loader.remove();
+    }
+    let activeModal = null;
+    function closeModal() { if(activeModal) activeModal.remove(); activeModal=null; }
+    function showModal(title, contentHtml, onConfirm=null, confirmText="Confirm") {
+        closeModal();
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.innerHTML = `
+            <div class="modal-card">
+                <h3 style="margin-bottom:16px; display:flex; align-items:center; gap:10px;"><i class="fas fa-exclamation-triangle" style="color:#FF6F00;"></i> ${title}</h3>
+                <div>${contentHtml}</div>
+                <div style="display:flex; gap:12px; margin-top:28px; justify-content:flex-end;">
+                    <button class="modal-cancel" style="background:#eef2f6; border:none; padding:10px 20px; border-radius:40px; cursor:pointer; font-weight:500;"><i class="fas fa-times"></i> Cancel</button>
+                    <button class="modal-confirm" style="background:#FF6F00; color:white; border:none; padding:10px 24px; border-radius:40px; cursor:pointer; font-weight:600;"><i class="fas fa-check"></i> ${confirmText}</button>
+                </div>
+            </div>
+        `;
+        overlay.querySelector('.modal-cancel').onclick = closeModal;
+        if(onConfirm) overlay.querySelector('.modal-confirm').onclick = () => { onConfirm(); closeModal(); };
+        else overlay.querySelector('.modal-confirm').onclick = closeModal;
+        document.body.appendChild(overlay);
+        activeModal = overlay;
+    }
+
+    let currentUser = null;
+    let userRole = null;
+    let allReportsUnsubscribe = null;
+    let currentFilter = 'all';
+    let searchTerm = '';
+
+    auth.onAuthStateChanged(async (user) => {
+        if (!user) { window.location.href = 'index.html'; return; }
+        currentUser = user;
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        if(!userDoc.exists || (userDoc.data().role !== 'Response Unit' && userDoc.data().role !== 'Admin')) {
+            showToast('Access denied: Response Unit only', 'error');
+            setTimeout(() => window.location.href = 'dashboard.html', 1500);
+            return;
+        }
+        userRole = userDoc.data().role;
+        renderUnitDashboard();
+    });
+
+    function renderUnitDashboard() {
+        const container = document.getElementById('appRoot');
+        if(!container) return;
+        container.innerHTML = `
+            <div class="app-layout">
+                <div class="sidebar">
+                    <div class="sidebar-logo">
+                        <img src="https://wxyzofficial.sirv.com/CDRRMO/logo.png" width="38" style="border-radius:10px;">
+                        <span style="font-weight:700; font-size:1.1rem;">CDRRMO Unit</span>
+                    </div>
+                    <nav>
+                        <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                        <a href="report.html"><i class="fas fa-exclamation-triangle"></i> Report</a>
+                        <a href="chats.html"><i class="fas fa-comments"></i> Chat</a>
+                        <a href="unit.html" class="active-link"><i class="fas fa-truck-ambulance"></i> Unit Command</a>
+                        ${userRole === 'Admin' ? '<a href="admin.html"><i class="fas fa-crown"></i> Admin</a>' : ''}
+                        <a href="#" id="logoutUnitBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </nav>
+                    <div class="sidebar-footer">
+                        <button id="darkModeUnitBtn" class="dark-mode-toggle"><i class="fas fa-moon"></i> Dark Mode</button>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+                        <h1 style="color:#0A2540; display:flex; align-items:center; gap:12px;"><i class="fas fa-truck-ambulance" style="color:#FF6F00;"></i> Response Unit Dashboard</h1>
+                        <div style="display:flex; gap:16px;">
+                            <div class="stat-card"><span><i class="fas fa-fire"></i> Active Incidents</span><div id="activeCount" class="incident-counter">0</div></div>
+                            <div class="stat-card"><span><i class="fas fa-clipboard-list"></i> Total Reports</span><div id="totalCount" class="incident-counter">0</div></div>
+                        </div>
+                    </div>
+                    <div class="filter-bar">
+                        <select id="statusFilter">
+                            <option value="all"><i class="fas fa-filter"></i> All Status</option>
+                            <option value="Pending"><i class="fas fa-clock"></i> Pending</option>
+                            <option value="Responding"><i class="fas fa-truck"></i> Responding</option>
+                            <option value="Resolved"><i class="fas fa-check-circle"></i> Resolved</option>
+                        </select>
+                        <input type="text" id="searchInput" placeholder="Search by reporter, type or description...">
+                        <button id="refreshBtn" class="btn-outline"><i class="fas fa-sync-alt"></i> Refresh</button>
+                    </div>
+                    <div id="reportsContainer" class="report-grid">
+                        <div style="text-align:center; padding:60px;"><i class="fas fa-spinner fa-pulse"></i> Loading emergency reports...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="mobile-bottom-nav">
+                <a href="dashboard.html"><i class="fas fa-home"></i></a>
+                <a href="report.html"><i class="fas fa-exclamation-triangle"></i></a>
+                <a href="chats.html"><i class="fas fa-comments"></i></a>
+                <a href="unit.html" class="active"><i class="fas fa-truck-ambulance"></i></a>
+            </div>
+        `;
+        if(localStorage.getItem('cdrrmo-dark') === 'true') {
+            document.body.classList.add('dark-mode');
+            const darkBtn = document.getElementById('darkModeUnitBtn');
+            if(darkBtn) darkBtn.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+        }
+        document.getElementById('darkModeUnitBtn')?.addEventListener('click', (e) => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('cdrrmo-dark', isDark);
+            const btn = e.currentTarget;
+            if(isDark) btn.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            else btn.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+        });
+        document.getElementById('logoutUnitBtn')?.addEventListener('click', async () => {
+            showLoader(true); await auth.signOut(); window.location.href='index.html';
+        });
+        document.getElementById('refreshBtn')?.addEventListener('click', () => { applyFilters(); });
+        document.getElementById('statusFilter')?.addEventListener('change', (e) => { currentFilter = e.target.value; applyFilters(); });
+        document.getElementById('searchInput')?.addEventListener('input', (e) => { searchTerm = e.target.value.toLowerCase(); applyFilters(); });
+        
+        if(allReportsUnsubscribe) allReportsUnsubscribe();
+        allReportsUnsubscribe = db.collection('reports').orderBy('createdAt', 'desc').onSnapshot((snapshot) => {
+            window.allReports = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            updateCounters();
+            applyFilters();
+        });
+    }
+
+    function updateCounters() {
+        if(!window.allReports) return;
+        const active = window.allReports.filter(r => r.status === 'Pending' || r.status === 'Responding').length;
+        document.getElementById('activeCount') && (document.getElementById('activeCount').innerText = active);
+        document.getElementById('totalCount') && (document.getElementById('totalCount').innerText = window.allReports.length);
+    }
+
+    function applyFilters() {
+        if(!window.allReports) return;
+        let filtered = [...window.allReports];
+        if(currentFilter !== 'all') filtered = filtered.filter(r => r.status === currentFilter);
+        if(searchTerm) {
+            filtered = filtered.filter(r => 
+                (r.fullname && r.fullname.toLowerCase().includes(searchTerm)) ||
+                (r.type && r.type.toLowerCase().includes(searchTerm)) ||
+                (r.description && r.description.toLowerCase().includes(searchTerm))
+            );
+        }
+        renderReportList(filtered);
+    }
+
+    async function renderReportList(reports) {
+        const container = document.getElementById('reportsContainer');
+        if(!container) return;
+        if(reports.length === 0) {
+            container.innerHTML = '<div class="card" style="text-align:center;"><i class="fas fa-inbox"></i> No reports match criteria</div>';
+            return;
+        }
+        container.innerHTML = reports.map(report => {
+            const statusIcon = report.status === 'Pending' ? 'fa-clock' : (report.status === 'Responding' ? 'fa-truck' : 'fa-check-circle');
+            return `
+            <div class="report-item" data-id="${report.id}">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                    <div><strong><i class="fas ${report.type === 'Fire' ? 'fa-fire' : (report.type === 'Medical Emergency' ? 'fa-heartbeat' : 'fa-exclamation-triangle')}" style="color:#FF6F00;"></i> ${escapeHtml(report.type)}</strong> <span class="status-badge status-${report.status}"><i class="fas ${statusIcon}"></i> ${report.status}</span></div>
+                    <small><i class="far fa-calendar-alt"></i> ${new Date(report.createdAt).toLocaleString()}</small>
+                </div>
+                <div><i class="fas fa-user"></i> <strong>Reporter:</strong> ${escapeHtml(report.fullname || 'Anonymous')} | <i class="fas fa-phone"></i> ${escapeHtml(report.contact || 'N/A')}</div>
+                <div style="margin:10px 0; background:#f8fafc; padding:10px; border-radius:14px;">
+                    <i class="fas fa-file-alt"></i> <strong>Description:</strong> ${escapeHtml(report.description.substring(0,120))}${report.description.length>120?'...':''}
+                </div>
+                <div style="font-size:0.8rem; background:#f0f9ff; padding:8px 12px; border-radius:12px; margin:8px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <i class="fas fa-map-marker-alt" style="color:#FF6F00;"></i> 
+                    <span>${report.latitude && report.longitude ? `${parseFloat(report.latitude).toFixed(4)}, ${parseFloat(report.longitude).toFixed(4)}` : 'No coordinates'}</span>
+                    ${report.latitude ? `<a href="https://www.google.com/maps?q=${report.latitude},${report.longitude}" target="_blank" class="location-link"><i class="fas fa-external-link-alt"></i> View Map</a>` : ''}
+                </div>
+                <div style="display:flex; gap:12px; margin-top:12px; flex-wrap:wrap;">
+                    <button class="respond-action btn-primary" data-id="${report.id}" data-status="${report.status}"><i class="fas ${report.status === 'Responding' ? 'fa-truck' : 'fa-ambulance'}"></i> ${report.status === 'Responding' ? 'Update Responding' : 'Respond to Incident'}</button>
+                    <button class="resolve-action btn-outline" data-id="${report.id}" data-status="${report.status}"><i class="fas fa-check-double"></i> Mark Resolved</button>
+                    <button class="chat-with-user-btn" data-userid="${report.userId}" data-name="${escapeHtml(report.fullname)}" style="background:#0A2540; color:white; border:none; border-radius:40px; padding:8px 16px; display:inline-flex; align-items:center; gap:6px;"><i class="fas fa-comment"></i> Chat</button>
+                </div>
+            </div>
+        `}).join('');
+
+        document.querySelectorAll('.respond-action').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const reportId = btn.getAttribute('data-id');
+                const currentStat = btn.getAttribute('data-status');
+                if(currentStat === 'Resolved') { showToast('Cannot respond to resolved incident', 'error'); return; }
+                showLoader(true);
+                try {
+                    await db.collection('reports').doc(reportId).update({ status: 'Responding', assignedUnit: currentUser.uid });
+                    const reportSnap = await db.collection('reports').doc(reportId).get();
+                    const reportData = reportSnap.data();
+                    if(reportData && reportData.userId) {
+                        await db.collection('notifications').add({
+                            userId: reportData.userId,
+                            title: 'Emergency Response Update',
+                            message: `A response unit (${currentUser.email}) is now on the way to your reported ${reportData.type} incident. Stay safe.`,
+                            read: false,
+                            createdAt: new Date().toISOString()
+                        });
+                    }
+                    showToast(`Response dispatched for ${reportData.type}`, 'success');
+                } catch(err) { showToast(err.message, 'error'); } finally { showLoader(false); }
+            });
+        });
+
+        document.querySelectorAll('.resolve-action').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reportId = btn.getAttribute('data-id');
+                showModal('Resolve Incident', '<p><i class="fas fa-check-circle" style="color:#10b981;"></i> Confirm that this incident has been fully resolved?</p>', async () => {
+                    showLoader(true);
+                    await db.collection('reports').doc(reportId).update({ status: 'Resolved' });
+                    const reportSnap = await db.collection('reports').doc(reportId).get();
+                    const userId = reportSnap.data()?.userId;
+                    if(userId) {
+                        await db.collection('notifications').add({
+                            userId: userId,
+                            title: 'Incident Resolved',
+                            message: 'The emergency response team has marked your report as resolved. Thank you for your cooperation.',
+                            read: false,
+                            createdAt: new Date().toISOString()
+                        });
+                    }
+                    showToast('Incident marked resolved', 'success');
+                    showLoader(false);
+                }, 'Yes, Resolve');
+            });
+        });
+
+        document.querySelectorAll('.chat-with-user-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetUserId = btn.getAttribute('data-userid');
+                const targetName = btn.getAttribute('data-name');
+                showModal(`Chat with ${targetName}`, `
+                    <p><i class="fas fa-comment-dots"></i> Open direct messaging to coordinate emergency response.</p>
+                    <button id="directChatBtn" class="btn-primary" style="width:100%; margin-top:16px; justify-content:center;"><i class="fas fa-comment"></i> Open Emergency Chat</button>
+                `, null, 'Close');
+                setTimeout(() => {
+                    document.getElementById('directChatBtn')?.addEventListener('click', () => {
+                        window.location.href = `chats.html?userId=${targetUserId}`;
+                    });
+                }, 50);
+            });
+        });
+    }
+
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const root = document.createElement('div'); root.id='appRoot'; document.body.appendChild(root);
+        if(auth.currentUser) renderUnitDashboard();
+    });
+</script>
+</body>
+</html>
